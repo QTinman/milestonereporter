@@ -61,9 +61,14 @@ namespace XProtectCameraAudit.Enumeration
         void Add(string line)
         {
             if (string.IsNullOrWhiteSpace(line)) return;
-            // Tabs as exported; runs of 2+ spaces when it was pasted through something that ate them.
-            var fields = (line.IndexOf('\t') >= 0 ? line.Split('\t') : Regex.Split(line.Trim(), @"\s{2,}"))
-                .Select(f => f.Trim()).Where(f => f.Length > 0).ToList();
+            // Tabs as exported; ; or , when saved as CSV (Excel in Icelandic uses ;);
+            // runs of 2+ spaces when it was pasted through something that ate the tabs.
+            string[] split;
+            if (line.IndexOf('\t') >= 0) split = line.Split('\t');
+            else if (line.IndexOf(';') >= 0) split = SplitCsv(line, ';');
+            else if (line.IndexOf(',') >= 0) split = SplitCsv(line, ',');
+            else split = Regex.Split(line.Trim(), @"\s{2,}");
+            var fields = split.Select(f => f.Trim().Trim('"').Trim()).Where(f => f.Length > 0).ToList();
 
             var entry = new Entry();
             var rest = new List<string>();
@@ -134,6 +139,22 @@ namespace XProtectCameraAudit.Enumeration
         static bool LooksLikeMac(string field)
         {
             return field.IndexOf('.') > 0 || field.IndexOf(':') > 0 || field.IndexOf('-') > 0;
+        }
+
+        /// <summary>A CSV line, separators inside "quotes" kept.</summary>
+        static string[] SplitCsv(string line, char separator)
+        {
+            var fields = new List<string>();
+            var current = new System.Text.StringBuilder();
+            bool quoted = false;
+            foreach (char c in line)
+            {
+                if (c == '"') quoted = !quoted;
+                else if (c == separator && !quoted) { fields.Add(current.ToString()); current.Clear(); }
+                else current.Append(c);
+            }
+            fields.Add(current.ToString());
+            return fields.ToArray();
         }
 
         static string HostIp(string address)

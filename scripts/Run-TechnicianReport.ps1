@@ -30,6 +30,9 @@
     Two recording servers on another Management Server, as a Basic user (the
     password is asked for).
 #>
+# Nothing positional: a stray word (an exe option, an unquoted file name with a
+# space) must not end up as the server address.
+[CmdletBinding(PositionalBinding = $false)]
 param(
     # Management Server address.
     [string]$Server = "http://localhost",
@@ -37,15 +40,15 @@ param(
     # Recording servers to report on, by name or host name. Leave out for all.
     [string[]]$Recorder = @(),
 
-    # Switch exports (IP, port, MAC, VLAN, switch per line, tab-separated); each
+    # Switch exports (IP, port, MAC, VLAN, switch per line; tab, comma or semicolon separated); each
     # device's switch and port is then shown. Several files: -SwitchPorts a.txt,b.txt
     [string[]]$SwitchPorts = @(),
 
     # Customer name; shown in the report and used in the file name.
     [string]$Customer = "",
 
-    # Where the report goes.
-    [string]$Output = (Join-Path $PSScriptRoot "reports"),
+    # Where the report goes (default: "reports" beside this script).
+    [string]$Output = "",
 
     # windows-current = the logged-in Windows user; windows = another Windows
     # account; basic = an XProtect Basic user.
@@ -65,13 +68,24 @@ param(
     [string]$TrustCertThumbprint = "",
 
     # XProtectCameraAudit.exe, if it is not beside this script.
-    [string]$ExePath = (Join-Path $PSScriptRoot "XProtectCameraAudit.exe"),
+    [string]$ExePath = "",
 
     # Open the report when done.
-    [switch]$Open
+    [switch]$Open,
+
+    # Anything else is passed to XProtectCameraAudit.exe as it is, so its own
+    # options (--switch-ports, --page-per-recorder, ...) work here too.
+    [Parameter(ValueFromRemainingArguments = $true)]
+    [string[]]$ExeOptions = @()
 )
 
 $ErrorActionPreference = "Stop"
+
+# Here, not as parameter defaults: with CmdletBinding, Windows PowerShell 5.1
+# leaves $PSScriptRoot empty there.
+$here = Split-Path -Parent $MyInvocation.MyCommand.Path
+if (-not $Output) { $Output = Join-Path $here "reports" }
+if (-not $ExePath) { $ExePath = Join-Path $here "XProtectCameraAudit.exe" }
 
 if (-not (Test-Path $ExePath)) {
     throw "XProtectCameraAudit.exe was not found at '$ExePath'. Put this script in its folder, or pass -ExePath."
@@ -88,6 +102,14 @@ foreach ($f in $SwitchPorts) {
 if (-not $NoPdf) { $arguments += "--pdf" }
 if ($SkipSnapshots) { $arguments += "--skip-snapshots" }
 if ($TrustCertThumbprint) { $arguments += @("--trust-cert-thumbprint", $TrustCertThumbprint) }
+foreach ($o in $ExeOptions) {
+    if ($o -notmatch '^--' -and $arguments[-1] -notmatch '^--') {
+        # A word with no option before it: most likely a file name with a space,
+        # unquoted, which the shell split in two.
+        throw "Unexpected '$o'. Put names with spaces in quotes, e.g. -SwitchPorts ""my file.csv""."
+    }
+    $arguments += $o
+}
 
 # The password goes through an environment variable of this process only, so
 # it is never on a command line where other processes can read it.

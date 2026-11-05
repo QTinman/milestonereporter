@@ -7,6 +7,8 @@ plus a companion CSV.
 
 One process, one login, no API Gateway, no WebRTC, no PowerShell layer.
 
+Technicians: see [the guide with commands per scenario](scripts/TECHNICIAN-GUIDE.md).
+
 ## How it works
 
 - **Auth** — standalone MIP SDK login (`Environment.Initialize` → `AddServer` →

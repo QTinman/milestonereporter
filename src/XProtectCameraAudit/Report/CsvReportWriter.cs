@@ -14,7 +14,7 @@ namespace XProtectCameraAudit.Report
             var sb = new StringBuilder();
             var header = new List<string>
             {
-                "RecordingServer","Hardware","CameraName","CameraId",
+                "RecordingServer","Location","Hardware","CameraName","CameraId",
                 "Brand","IP","MAC","MacSource","Switch","SwitchPort","Vlan","UserName"
             };
             if (options.IncludePasswords) header.Add("Password");
@@ -27,7 +27,7 @@ namespace XProtectCameraAudit.Report
             {
                 var row = new List<string>
                 {
-                    Csv(recorder.Name), Csv(hw.Name), Csv(cam.Name), cam.CameraGuid.ToString("D"),
+                    Csv(recorder.Name), Csv(string.Join(" | ", cam.Locations)), Csv(hw.Name), Csv(cam.Name), cam.CameraGuid.ToString("D"),
                     Csv(hw.Model),
                     Csv(options.Redact ? "" : hw.Address),
                     Csv(hw.MacAddress),

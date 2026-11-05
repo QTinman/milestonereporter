@@ -121,8 +121,10 @@ XProtectCameraAudit --server https://mgmt.example.com --auth windows-current --o
 | `--max-concurrent <n>` | 8 | Parallel snapshot fetches per recording server. |
 | `--skip-snapshots` | off | Inventory-only run (no ImageServer traffic). |
 | `--recorder <name\|host>` | all | Only this recording server, by name or host name (a short host name matches the FQDN). Repeat for several. A name that matches nothing stops the run and lists the site's servers. The report header and file name then say which servers it covers. |
+| `--location <name\|path>` | all | Only this device group (a location in the Management Client), by name or path (`Grunnskólar / Fellaskóli`). A parent group takes everything under it. Repeat for several. A name that matches nothing stops the run and lists the site's groups. |
 | `--switch-ports <file>` | — | Switch export, one address per line, tab-separated: `Internet  10.110.26.103  Gi1/0/5  a0bd.1df8.0149  ARPA  Vlan110  0102-s04 - 19009106`. Each device is matched by MAC (or by IP when its MAC is unknown) and its switch, port and VLAN shown on the card and in the CSV. A MAC also appears on the uplinks; the port with the fewest addresses is taken as the device's own. Repeat for several files. |
 | `--page-per-recorder` | off | One HTML page per recording server plus an index — use at 500+ cameras to avoid browser limits. |
+| `--per-location` | off | A separate report (HTML, PDF with `--pdf`, CSV) per device group that has cameras, for locations that share a recording server, plus an index linking them with the site's worklist. Each is named after the group holding the cameras (its path if that name is not unique); groups without cameras get none. A camera in two groups is in both reports; what is in no group goes in a "No device group" report. |
 | `--redact` | off | Omit hardware addresses and usernames from HTML and CSV. |
 | `--passwords` | off | Include device passwords (technician copy, file name ends `-technician`). Not with `--redact`. |
 | `--pdf` | off | Also write each HTML page as an A4 PDF, printed by Edge (or Chrome) headless — no extra install. |

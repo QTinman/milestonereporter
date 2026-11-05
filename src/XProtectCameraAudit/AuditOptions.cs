@@ -34,6 +34,12 @@ namespace XProtectCameraAudit
         /// </summary>
         public List<string> Recorders = new List<string>();
 
+        /// <summary>Device groups to report on, by name or path; empty = all of them.</summary>
+        public List<string> Locations = new List<string>();
+
+        /// <summary>A report of its own per device group with cameras, rather than one for the site.</summary>
+        public bool PerLocation;
+
         /// <summary>Switch exports (IP, port, MAC, VLAN, switch per line) to place each device.</summary>
         public List<string> SwitchPortFiles = new List<string>();
 
@@ -99,6 +105,8 @@ namespace XProtectCameraAudit
                         case "--customer": o.Customer = Next(); break;
                         case "--page-per-recorder": o.PagePerRecorder = true; break;
                         case "--recorder": o.Recorders.Add(Next().Trim()); break;
+                        case "--location": o.Locations.Add(Next().Trim()); break;
+                        case "--per-location": o.PerLocation = true; break;
                         case "--switch-ports": o.SwitchPortFiles.Add(Next()); break;
                         case "--staleness-minutes": o.StalenessMinutes = int.Parse(Next()); break;
                         case "--max-concurrent": o.MaxConcurrentPerRecorder = int.Parse(Next()); break;
@@ -125,6 +133,7 @@ namespace XProtectCameraAudit
 
             if (o.ServerUri == null) { error = "--server is required"; return null; }
             if (o.Redact && o.IncludePasswords) { error = "--redact and --passwords exclude each other"; return null; }
+            if (o.PerLocation && o.PagePerRecorder) { error = "--per-location and --page-per-recorder exclude each other"; return null; }
             foreach (var file in o.SwitchPortFiles)
                 if (!System.IO.File.Exists(file)) { error = "--switch-ports: no such file '" + file + "'"; return null; }
 
@@ -188,6 +197,8 @@ namespace XProtectCameraAudit
                 "scope:",
                 "  --recorder <name|host>                 only this recording server, by name or host name;",
                 "                                         repeat for several (default: all of them)",
+                "  --location <name>                      only this device group, by name or path; a parent group",
+                "                                         takes all under it; repeat for several (default: all)",
                 "",
                 "  --switch-ports <file>                  switch export (IP, port, MAC, VLAN, switch per line);",
                 "                                         shows each device's switch and port. Repeat for several",
@@ -206,6 +217,8 @@ namespace XProtectCameraAudit
                 "  --customer <name>                      customer/company; shown in header, baked into filename",
                 "  --name <base>                          report base name when --customer is not set (default: camera-audit)",
                 "  --page-per-recorder                    one HTML page per recording server + index (500+ cams)",
+                "  --per-location                         a separate report (HTML, PDF, CSV) per device group with",
+                "                                         cameras, named after that group, + index",
                 "  --redact                               omit hardware addresses/usernames from output",
                 "  --pdf                                  also write the report as PDF (uses Edge or Chrome)",
                 "  --passwords                            include device passwords (technician copy; needs the",

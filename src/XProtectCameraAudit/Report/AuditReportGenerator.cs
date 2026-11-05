@@ -53,6 +53,27 @@ namespace XProtectCameraAudit.Report
             return sb.ToString();
         }
 
+        /// <summary>Index of the reports --per-location wrote: the whole site's worklist, and a link per location.</summary>
+        public static string GenerateLocationIndex(SiteAudit site, AuditOptions options, IList<KeyValuePair<SiteAudit, string>> reports)
+        {
+            var sb = new StringBuilder();
+            sb.AppendLine("<!DOCTYPE html><html lang=\"en\"><head><meta charset=\"utf-8\">");
+            sb.AppendLine("<title>" + H("Camera Audit — " + site.SiteName) + "</title>");
+            sb.AppendLine("<style>" + GetReportCss() + "</style></head><body>");
+            AppendHeader(sb, site, options);
+            AppendNeedsAttention(sb, site, options, null);
+            sb.AppendLine("<section class=\"recorder\"><h1>Locations</h1><ul class=\"index\">");
+            foreach (var report in reports)
+            {
+                var cams = report.Key.Recorders.SelectMany(r => r.Hardwares).SelectMany(h => h.Cameras).ToList();
+                int noFrame = cams.Count(c => c.Snapshot.HasNoFrame);
+                sb.AppendFormat("<li><a href=\"{0}\">{1}</a> <span class=\"muted\">{2} cameras{3}</span></li>\n",
+                    H(report.Value), H(report.Key.Location), cams.Count, noFrame > 0 ? ", " + noFrame + " no frame" : "");
+            }
+            sb.AppendLine("</ul></section></body></html>");
+            return sb.ToString();
+        }
+
         public static string GenerateRecorderPage(SiteAudit site, RecorderAudit recorder, AuditOptions options)
         {
             var sb = new StringBuilder(1 << 20);
@@ -81,6 +102,8 @@ namespace XProtectCameraAudit.Report
             sb.AppendLine("<table class=\"sysinfo\">");
             if (!string.IsNullOrEmpty(options.Customer)) Row(sb, "Customer", options.Customer);
             if (options.IncludePasswords) Row(sb, "Copy", "Technician — contains device passwords, not for the customer");
+            if (!string.IsNullOrEmpty(site.Location)) Row(sb, "Location", site.Location);
+            else if (options.Locations.Count > 0) Row(sb, "Locations", string.Join(", ", options.Locations));
             Row(sb, "System", "Milestone XProtect");
             Row(sb, "Site", site.SiteName);
             if (!string.IsNullOrEmpty(site.ProductVersion)) Row(sb, "Version", site.ProductVersion);
@@ -122,7 +145,7 @@ namespace XProtectCameraAudit.Report
             sb.AppendFormat("<h1>Needs attention <span class=\"pill bad\">{0}</span></h1>\n", rows.Count);
             sb.AppendLine("<p class=\"muted\">Cameras with no snapshot — likely offline or in need of replacement.</p>");
             sb.AppendLine("<table class=\"worklist\"><thead><tr>" +
-                "<th>Camera</th><th>Recording server</th><th>Hardware</th><th>Brand</th><th>IP</th><th>Reason</th><th>Last seen</th>" +
+                "<th>Camera</th><th>Location</th><th>Recording server</th><th>Hardware</th><th>Brand</th><th>IP</th><th>Reason</th><th>Last seen</th>" +
                 "</tr></thead><tbody>");
             foreach (var row in rows)
             {
@@ -132,12 +155,13 @@ namespace XProtectCameraAudit.Report
                     recorderCell = "<a href=\"" + H(link) + "\">" + recorderCell + "</a>";
 
                 var archived = row.Item3.Snapshot.ArchivedFrameUtc;
-                sb.AppendFormat("<tr><td>{0}</td><td>{1}</td><td>{2}</td><td>{3}</td><td>{4}</td><td>{5}</td><td>{6}</td></tr>\n",
+                sb.AppendFormat("<tr><td>{0}</td><td>{7}</td><td>{1}</td><td>{2}</td><td>{3}</td><td>{4}</td><td>{5}</td><td>{6}</td></tr>\n",
                     H(row.Item3.Name), recorderCell, H(row.Item2.Name),
                     H(string.IsNullOrEmpty(row.Item2.Model) ? "—" : row.Item2.Model),
                     options.Redact ? "(redacted)" : H(string.IsNullOrEmpty(row.Item2.Address) ? "—" : row.Item2.Address),
                     H(row.Item3.Snapshot.FailureReason ?? "no snapshot"),
-                    archived.HasValue ? H(Utc(archived.Value)) : "<span class=\"muted\">no snapshot kept</span>");
+                    archived.HasValue ? H(Utc(archived.Value)) : "<span class=\"muted\">no snapshot kept</span>",
+                    H(row.Item3.Locations.Count > 0 ? string.Join(", ", row.Item3.Locations) : "—"));
             }
             sb.AppendLine("</tbody></table></section>");
         }
@@ -202,6 +226,7 @@ namespace XProtectCameraAudit.Report
             sb.AppendFormat("<div class=\"cam-name\">{0} <span class=\"pill {1}\">{2}</span></div>\n",
                 H(cam.Name), pillClass, pillText);
             sb.AppendLine("<table>");
+            if (!options.PerLocation && cam.Locations.Count > 0) Row(sb, "Location", string.Join(", ", cam.Locations));
             Row(sb, "Brand", string.IsNullOrEmpty(hw.Model) ? "—" : hw.Model);
             Row(sb, "IP", options.Redact ? "(redacted)" : (string.IsNullOrEmpty(hw.Address) ? "—" : hw.Address));
             Row(sb, "MAC", options.Redact ? "(redacted)" : (string.IsNullOrEmpty(hw.MacAddress) ? "—" : hw.MacAddress));

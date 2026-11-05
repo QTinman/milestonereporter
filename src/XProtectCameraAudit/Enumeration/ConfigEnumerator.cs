@@ -35,6 +35,10 @@ namespace XProtectCameraAudit.Enumeration
             var all = ms.RecordingServerFolder.RecordingServers.ToList();
             site.RecordersOnSite = all.Count;
 
+            var groups = DeviceGroups.Read(ms);
+            groups.RequireAll(options.Locations);
+            site.Groups = groups;
+
             foreach (RecordingServer rs in SelectRecorders(all, options.Recorders))
             {
                 var recorder = new RecorderAudit
@@ -61,6 +65,14 @@ namespace XProtectCameraAudit.Enumeration
 
                 foreach (Hardware hw in hardwares)
                 {
+                    var cameras = Safe(() => hw.CameraFolder.Cameras.ToList(), new List<Camera>());
+                    if (options.Locations.Count > 0)
+                    {
+                        // Not in scope: skip it here, before its password and MAC are asked for.
+                        cameras = cameras.Where(c => groups.InScope(ParseGuid(Safe(() => c.Id, "")), options.Locations)).ToList();
+                        if (cameras.Count == 0) continue;
+                    }
+
                     var hardware = new HardwareAudit
                     {
                         HardwareGuid = ParseGuid(Safe(() => hw.Id, "")),
@@ -75,7 +87,7 @@ namespace XProtectCameraAudit.Enumeration
                         MacAddressResolver.Resolve(hw, hardware.Address, out hardware.MacAddress, out hardware.MacSource);
                     recorder.Hardwares.Add(hardware);
 
-                    foreach (Camera cam in Safe(() => hw.CameraFolder.Cameras.ToList(), new List<Camera>()))
+                    foreach (Camera cam in cameras)
                     {
                         var audit = new CameraAudit
                         {
@@ -93,6 +105,7 @@ namespace XProtectCameraAudit.Enumeration
                             ConfiguredCodec = ProbeStreamProperty(cam, "Codec"),
                             ConfiguredResolution = ProbeStreamProperty(cam, "Resolution")
                         };
+                        audit.Locations = groups.LocationsOf(audit.CameraGuid);
                         if (!audit.Enabled) audit.Snapshot = SnapshotResult.Disabled();
                         hardware.Cameras.Add(audit);
                     }
@@ -107,6 +120,11 @@ namespace XProtectCameraAudit.Enumeration
                 foreach (var h in recorder.Hardwares)
                     h.Cameras = h.Cameras.OrderBy(c => c.Channel).ThenBy(c => c.Name).ToList();
             }
+
+            // A server with nothing in the chosen locations has no place in the report;
+            // an unreachable one stays, since the cameras asked for may be on it.
+            if (options.Locations.Count > 0)
+                site.Recorders = site.Recorders.Where(r => !r.Reachable || r.Hardwares.Count > 0).ToList();
 
             site.Recorders = site.Recorders.OrderBy(r => r.Name, StringComparer.OrdinalIgnoreCase).ToList();
             return site;

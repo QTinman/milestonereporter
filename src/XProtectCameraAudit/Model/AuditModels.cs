@@ -80,6 +80,8 @@ namespace XProtectCameraAudit.Model
         /// <summary>Best-effort from driver stream settings; drivers vary, may be empty.</summary>
         public string ConfiguredCodec;
         public string ConfiguredResolution;
+        /// <summary>The locations (device groups) the camera is in; see DeviceGroups.</summary>
+        public List<string> Locations = new List<string>();
 
         public SnapshotResult Snapshot = SnapshotResult.Skipped();
     }
@@ -107,6 +109,13 @@ namespace XProtectCameraAudit.Model
         /// Password permission); "" otherwise or when it could not be read.</summary>
         public string Password = "";
         public List<CameraAudit> Cameras = new List<CameraAudit>();
+
+        public HardwareAudit WithCameras(List<CameraAudit> cameras)
+        {
+            var copy = (HardwareAudit)MemberwiseClone();
+            copy.Cameras = cameras;
+            return copy;
+        }
     }
 
     public sealed class RecorderAudit
@@ -116,6 +125,13 @@ namespace XProtectCameraAudit.Model
         public string HostName;
         public bool Reachable = true;
         public List<HardwareAudit> Hardwares = new List<HardwareAudit>();
+
+        public RecorderAudit WithHardwares(List<HardwareAudit> hardwares)
+        {
+            var copy = (RecorderAudit)MemberwiseClone();
+            copy.Hardwares = hardwares;
+            return copy;
+        }
     }
 
     public sealed class SiteAudit
@@ -128,5 +144,16 @@ namespace XProtectCameraAudit.Model
         public List<RecorderAudit> Recorders = new List<RecorderAudit>();
         /// <summary>How many recording servers the site has; more than Recorders.Count when --recorder narrowed it.</summary>
         public int RecordersOnSite;
+        /// <summary>The location this report is for (--per-location); "" for the whole site.</summary>
+        public string Location = "";
+        /// <summary>The device groups read from the site, kept for --per-location.</summary>
+        public XProtectCameraAudit.Enumeration.DeviceGroups Groups;
+
+        public SiteAudit WithRecorders(List<RecorderAudit> recorders)
+        {
+            var copy = (SiteAudit)MemberwiseClone();
+            copy.Recorders = recorders;
+            return copy;
+        }
     }
 }

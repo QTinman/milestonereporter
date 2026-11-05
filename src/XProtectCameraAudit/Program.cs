@@ -46,6 +46,9 @@ namespace XProtectCameraAudit
                         string.Join(", ", site.Recorders.Select(r => r.Name)), cameraCount);
                 else
                     Console.WriteLine("Found {0} recording servers, {1} cameras.", site.Recorders.Count, cameraCount);
+                var inGroups = site.Recorders.SelectMany(r => r.Hardwares).SelectMany(h => h.Cameras).Where(c => c.Locations.Count > 0).ToList();
+                Console.WriteLine("Locations (device groups with cameras): {0}; {1} cameras in none.",
+                    inGroups.SelectMany(c => c.Locations).Distinct().Count(), cameraCount - inGroups.Count);
 
                 if (options.SwitchPortFiles.Count > 0)
                 {
@@ -72,7 +75,33 @@ namespace XProtectCameraAudit
                 string baseName = BuildBaseName(options, site);
                 var written = new List<string>();
 
-                if (options.PagePerRecorder)
+                if (options.PerLocation)
+                {
+                    var reports = new List<KeyValuePair<SiteAudit, string>>();
+                    var used = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+                    foreach (var view in site.Groups.SplitByLocation(site, options.Locations))
+                    {
+                        // Two group names can make the same file name ("A/B" and "A B").
+                        string stem = BuildBaseName(options, view), unique = stem;
+                        for (int n = 2; !used.Add(unique); n++) unique = stem + "-" + n;
+
+                        string html = unique + ".html";
+                        File.WriteAllText(Path.Combine(options.OutputDirectory, html),
+                            AuditReportGenerator.GenerateCameraAudit(view, options), Encoding.UTF8);
+                        written.Add(html);
+                        WritePdf(options, html, written);
+                        CsvReportWriter.Write(view, options, Path.Combine(options.OutputDirectory, unique + ".csv"));
+                        written.Add(unique + ".csv");
+                        reports.Add(new KeyValuePair<SiteAudit, string>(view, html));
+                    }
+                    string index = baseName + "-index.html";
+                    File.WriteAllText(Path.Combine(options.OutputDirectory, index),
+                        AuditReportGenerator.GenerateLocationIndex(site, options, reports), Encoding.UTF8);
+                    written.Insert(0, index);
+                    Console.WriteLine();
+                    Console.WriteLine("{0} location reports.", reports.Count);
+                }
+                else if (options.PagePerRecorder)
                 {
                     var pages = new List<KeyValuePair<RecorderAudit, string>>();
                     int page = 0;
@@ -98,21 +127,16 @@ namespace XProtectCameraAudit
                     written.Add(html);
                 }
 
-                if (options.Pdf)
+                if (!options.PerLocation)
                 {
                     // Each HTML page written gets its PDF beside it.
                     foreach (var page in written.ToList())
-                    {
-                        string pdf = Path.ChangeExtension(page, ".pdf");
-                        if (PdfWriter.Write(Path.Combine(options.OutputDirectory, page),
-                                            Path.Combine(options.OutputDirectory, pdf)))
-                            written.Add(pdf);
-                    }
-                }
+                        WritePdf(options, page, written);
 
-                string csv = baseName + ".csv";
-                CsvReportWriter.Write(site, options, Path.Combine(options.OutputDirectory, csv));
-                written.Add(csv);
+                    string csv = baseName + ".csv";
+                    CsvReportWriter.Write(site, options, Path.Combine(options.OutputDirectory, csv));
+                    written.Add(csv);
+                }
 
                 Console.WriteLine();
                 foreach (var file in written)
@@ -139,6 +163,15 @@ namespace XProtectCameraAudit
             }
         }
 
+        static void WritePdf(AuditOptions options, string page, List<string> written)
+        {
+            if (!options.Pdf) return;
+            string pdf = Path.ChangeExtension(page, ".pdf");
+            if (PdfWriter.Write(Path.Combine(options.OutputDirectory, page),
+                                Path.Combine(options.OutputDirectory, pdf)))
+                written.Add(pdf);
+        }
+
         /// <summary>
         /// Self-identifying file stem. With --customer: "customer-site-yyyyMMdd"
         /// (e.g. acme-northgate-20260703) so files sort and read as records. A same-day
@@ -152,17 +185,19 @@ namespace XProtectCameraAudit
                 string stem = Slug(options.Customer);
                 string sitePart = Slug(site.SiteName);
                 if (sitePart.Length > 0 && sitePart != stem) stem += "-" + sitePart;
-                return stem + "-" + site.GeneratedAtUtc.ToString("yyyyMMdd") + ScopeSuffix(site) + CopySuffix(options);
+                return stem + "-" + site.GeneratedAtUtc.ToString("yyyyMMdd") + ScopeSuffix(options, site) + CopySuffix(options);
             }
-            return options.ReportBaseName + "-" + site.GeneratedAtUtc.ToString("yyyyMMdd-HHmmss") + ScopeSuffix(site) + CopySuffix(options);
+            return options.ReportBaseName + "-" + site.GeneratedAtUtc.ToString("yyyyMMdd-HHmmss") + ScopeSuffix(options, site) + CopySuffix(options);
         }
 
         /// <summary>
         /// A report on some of the recording servers names them, so it reads as partial
         /// and a same-day run never overwrites the whole site's report.
         /// </summary>
-        static string ScopeSuffix(SiteAudit site)
+        static string ScopeSuffix(AuditOptions options, SiteAudit site)
         {
+            if (site.Location.Length > 0) return "-" + Slug(site.Location);
+            if (options.Locations.Count > 0) return "-" + string.Join("-", options.Locations.Select(Slug));
             if (site.RecordersOnSite <= site.Recorders.Count) return "";
             return "-" + string.Join("-", site.Recorders.Select(r => Slug(r.Name)).Where(s => s.Length > 0));
         }

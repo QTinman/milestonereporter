@@ -135,7 +135,7 @@ namespace XProtectCameraAudit.Enumeration
         /// A name that matches nothing stops the run: a typo should not produce a
         /// report that looks complete but is missing a server.
         /// </summary>
-        static List<RecordingServer> SelectRecorders(List<RecordingServer> all, List<string> wanted)
+        internal static List<RecordingServer> SelectRecorders(List<RecordingServer> all, List<string> wanted)
         {
             if (wanted.Count == 0) return all;
 

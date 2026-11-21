@@ -33,6 +33,7 @@ Reports go in a `reports` folder beside the script, unless you set `-Output`.
 | Different rules for stale cameras or fetching | [8](#8-change-how-snapshots-are-fetched) |
 | A system on another server, or another login | [9](#9-another-server-or-another-login) |
 | A copy for the customer | [10](#10-a-copy-for-the-customer-no-passwords) |
+| Cameras on the Smart Map from a list of addresses | [11](#11-put-cameras-on-the-smart-map) |
 
 ## Scenarios
 
@@ -167,6 +168,33 @@ The script always includes passwords, so run the tool itself:
 This still shows IP addresses and usernames. To leave those out as well, add `--redact`.
 The tool's options for locations also work here: `--per-location`, `--location "Name"`
 and `--switch-ports "VLAN 110.csv"`. Repeat `--location` or `--switch-ports` for several.
+
+### 11. Put cameras on the Smart Map
+
+You need a list with each device's IP address and where it stands, for example:
+
+```
+Stöð;IP;Geo coordinates (Milestone)
+Óðinsgata;157.157.248.226;64.143615, -21.932905
+```
+
+Separate `Lat` and `Lon` columns (or `Breidd` and `Lengd`) work too. First see what it would do;
+nothing is changed:
+
+```
+.\XProtectCameraAudit.exe --server http://localhost --auth windows-current --map-file "stations.csv"
+```
+
+Every camera on the hardware at that address is listed with "would set". Addresses not found on
+the system are listed at the end. When it looks right, write it:
+
+```
+.\XProtectCameraAudit.exe --server http://localhost --auth windows-current --map-file "stations.csv" --apply
+```
+
+A camera that already has a position is left where it is, since someone may have dragged it to its
+exact spot. Add `--overwrite-map` to move those too. Add `--recorder` to limit it to one recording
+server. The login needs rights to change camera settings.
 
 ## Reading the result
 

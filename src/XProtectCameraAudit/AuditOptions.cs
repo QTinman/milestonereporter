@@ -56,6 +56,15 @@ namespace XProtectCameraAudit
         /// <summary>Omit hardware address/username-style fields from the report and CSV.</summary>
         public bool Redact;
 
+        /// <summary>
+        /// Positions to put cameras on the Smart Map, by device address; instead of a report.
+        /// </summary>
+        public string MapFile;
+        /// <summary>Write the map positions; without it --map-file only shows what it would do.</summary>
+        public bool Apply;
+        /// <summary>Replace a position a camera already has.</summary>
+        public bool OverwriteMap;
+
         /// <summary>Include device passwords — the technician's copy, not the customer's.</summary>
         public bool IncludePasswords;
 
@@ -119,6 +128,9 @@ namespace XProtectCameraAudit
                         case "--pdf": o.Pdf = true; break;
                         case "--archive": o.ArchiveDirectory = Next(); break;
                         case "--no-archive": o._noArchive = true; break;
+                        case "--map-file": o.MapFile = Next(); break;
+                        case "--apply": o.Apply = true; break;
+                        case "--overwrite-map": o.OverwriteMap = true; break;
                         case "--help":
                         case "-h": error = ""; return null;
                         default: error = "unknown argument '" + a + "'"; return null;
@@ -134,6 +146,8 @@ namespace XProtectCameraAudit
             if (o.ServerUri == null) { error = "--server is required"; return null; }
             if (o.Redact && o.IncludePasswords) { error = "--redact and --passwords exclude each other"; return null; }
             if (o.PerLocation && o.PagePerRecorder) { error = "--per-location and --page-per-recorder exclude each other"; return null; }
+            if (o.MapFile != null && !System.IO.File.Exists(o.MapFile)) { error = "--map-file: no such file '" + o.MapFile + "'"; return null; }
+            if ((o.Apply || o.OverwriteMap) && o.MapFile == null) { error = "--apply and --overwrite-map go with --map-file"; return null; }
             foreach (var file in o.SwitchPortFiles)
                 if (!System.IO.File.Exists(file)) { error = "--switch-ports: no such file '" + file + "'"; return null; }
 
@@ -223,6 +237,15 @@ namespace XProtectCameraAudit
                 "  --pdf                                  also write the report as PDF (uses Edge or Chrome)",
                 "  --passwords                            include device passwords (technician copy; needs the",
                 "                                         View Hardware Password permission)",
+                "",
+                "smart map (changes the site; no report is made):",
+                "  --map-file <csv>                       put cameras on the Smart Map: a header line, then per line",
+                "                                         a device address (IP column) and Lat and Lon (or one",
+                "                                         'lat, lon' column). Every camera on that hardware gets",
+                "                                         the position. Shows what it would do and changes nothing",
+                "  --apply                                write the positions",
+                "  --overwrite-map                        also move cameras that already have a position",
+                "                                         (default: leave those where they are)",
             });
         }
     }

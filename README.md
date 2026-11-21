@@ -132,6 +132,9 @@ XProtectCameraAudit --server https://mgmt.example.com --auth windows-current --o
 | `--pdf` | off | Also write each HTML page as an A4 PDF, printed by Edge (or Chrome) headless — no extra install. |
 | `--archive <dir>` / `--no-archive` | `<output>\snapshots` | Where each camera's last good snapshot is kept between runs, or keep none. |
 | `--output`, `--name`, `--thumb-width` | `.`, `camera-audit`, 320 | Output location, base filename (when `--customer` is unset), and thumbnail width. |
+| `--map-file <csv>` | — | Put cameras on the Smart Map instead of making a report. A header line, then per line a device address (`IP`/`Address` column) and `Lat` + `Lon` (or `Breidd` + `Lengd`, or one `lat, lon` column such as `Geo coordinates`); `;`, tab or `,` separated. Every camera on the hardware at that address gets the position. Without `--apply` it only lists what it would do. |
+| `--apply` | off | With `--map-file`: write the positions. The account then needs rights to change camera settings. |
+| `--overwrite-map` | off | With `--map-file`: also move cameras that already have a position (by default those are left where they are, as someone may have placed them by hand). |
 
 The report opens with a **Needs attention** worklist: every camera with no
 snapshot (offline or in need of replacement) is listed up front — camera name,
@@ -157,7 +160,8 @@ or repeated authorization failure).
 ## Notes for operators
 
 - The account used should be a **read-only** role that can view all cameras and
-  playback; the tool performs no writes.
+  playback; the report performs no writes. Only `--map-file --apply` writes, and
+  only the cameras' map positions.
 - Cameras recording on motion/event will legitimately show amber with the last
   motion frame — the frame timestamp on the card makes the staleness visible.
 - A red "no recorded frame" card means the camera does not record at all (or

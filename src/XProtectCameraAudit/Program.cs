@@ -37,6 +37,9 @@ namespace XProtectCameraAudit
                 login.Initialize();
                 login.Login();
 
+                if (options.MapFile != null)
+                    return MapPlacer.Run(options);
+
                 Console.WriteLine("Enumerating configuration...");
                 var site = ConfigEnumerator.Enumerate(options);
                 int cameraCount = site.Recorders.SelectMany(r => r.Hardwares).Sum(h => h.Cameras.Count);

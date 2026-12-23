@@ -21,6 +21,9 @@ namespace XProtectCameraAudit
     {
         static int Main(string[] args)
         {
+            // No arguments: the window. Any argument: the command line, as before.
+            if (args.Length == 0) return Gui.GuiLauncher.Run();
+
             string parseError;
             var options = AuditOptions.Parse(args, out parseError);
             if (options == null)
@@ -29,7 +32,15 @@ namespace XProtectCameraAudit
                 Console.WriteLine(AuditOptions.Usage());
                 return string.IsNullOrEmpty(parseError) ? 0 : 1;
             }
+            return Run(options);
+        }
 
+        /// <summary>
+        /// One run, from login to logout; shared by the command line and the window.
+        /// <paramref name="writtenFiles"/>, when given, receives the full paths written.
+        /// </summary>
+        public static int Run(AuditOptions options, List<string> writtenFiles = null)
+        {
             var login = new LoginManager(options);
             try
             {
@@ -144,6 +155,8 @@ namespace XProtectCameraAudit
                 Console.WriteLine();
                 foreach (var file in written)
                     Console.WriteLine("Wrote " + Path.Combine(options.OutputDirectory, file));
+                if (writtenFiles != null)
+                    writtenFiles.AddRange(written.Select(f => Path.GetFullPath(Path.Combine(options.OutputDirectory, f))));
 
                 var cams = site.Recorders.SelectMany(r => r.Hardwares).SelectMany(h => h.Cameras).ToList();
                 bool gaps = cams.Any(c => c.Snapshot.HasNoFrame);

@@ -196,6 +196,7 @@ namespace XProtectCameraAudit
                 "XProtectCameraAudit — read-only camera inventory + snapshot report for Milestone XProtect",
                 "",
                 "usage: XProtectCameraAudit --server https://mgmt-server [options]",
+                "       XProtectCameraAudit                (no arguments: opens the window)",
                 "",
                 "auth:",
                 "  --auth basic|windows|windows-current   site auth mode (default: basic)",

@@ -106,6 +106,10 @@ robocopy .\bin\Release\net48 C:\camreport\app /E /XF *.pdb *.xml *.txt `
 
 ## Run
 
+Started with no arguments (double-click), `XProtectCameraAudit.exe` opens a window over the
+same options: server, login, customer, output folder, scope, report choices, and a log of
+the run. With any argument it runs on the command line as below.
+
 ```
 XProtectCameraAudit --server https://mgmt.example.com --auth basic --user auditor --customer Acme
 XProtectCameraAudit --server https://mgmt.example.com --auth windows --user CORP\svc-audit --password-env AUDIT_PW

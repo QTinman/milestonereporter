@@ -25,7 +25,11 @@ namespace XProtectCameraAudit.Auth
         public void InstallCertificatePolicy()
         {
             if (!_options.TrustAnyCertificate && string.IsNullOrEmpty(_options.TrustedCertThumbprint))
-                return; // default OS validation
+            {
+                // default OS validation; also undoes an earlier run's trust in the same process
+                ServicePointManager.ServerCertificateValidationCallback = null;
+                return;
+            }
 
             Console.WriteLine("WARNING: custom certificate trust is active ({0}).",
                 _options.TrustAnyCertificate ? "--trust-any-cert" : "thumbprint pin");
@@ -43,8 +47,13 @@ namespace XProtectCameraAudit.Auth
                 };
         }
 
+        static bool _initialized;
+
         public void Initialize()
         {
+            // Once per process: the window runs the audit more than once.
+            if (_initialized) return;
+            _initialized = true;
             VideoOS.Platform.SDK.Environment.Initialize();
             // JPEGVideoSource lives in the Export area; Media provides the toolkit
             // used to transcode non-JPEG codecs into JPEG frames.

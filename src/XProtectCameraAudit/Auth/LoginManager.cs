@@ -78,6 +78,13 @@ namespace XProtectCameraAudit.Auth
                     break;
             }
 
+            // The configuration is read over the SOAP Configuration API, never the REST API
+            // of the API Gateway. Where a gateway is installed the SDK prefers REST, and this
+            // SDK's own JSON reader takes whole numbers only: a newer server's answer with
+            // any other number in it fails with a TokenException (seen on 26.2 with the
+            // device groups, which then all read as empty).
+            Configuration.Instance.ConfigurationApiManager.UseRestApiWhenAvailable = false;
+
             VideoOS.Platform.SDK.Environment.RemoveAllServers();
             // AddServer(secureOnly, uri, credentials, masterOnly): secureOnly=false so the
             // caller's scheme (http or https) is honored; masterOnly=false to load the full

@@ -142,11 +142,16 @@ namespace XProtectCameraAudit.Snapshot
                 string resolution;
                 string thumb = ImageHelper.ResizeToBase64Jpeg(jpeg.Bytes, _options.ThumbnailWidth, out resolution);
 
-                // MIP timestamps are UTC but may arrive with Kind=Unspecified; a blind
-                // ToUniversalTime() would shift them by the local offset.
-                var ts = jpeg.DateTime.Kind == DateTimeKind.Local
-                    ? jpeg.DateTime.ToUniversalTime()
-                    : DateTime.SpecifyKind(jpeg.DateTime, DateTimeKind.Utc);
+                var ts = AsUtc(jpeg.DateTime);
+
+                // How far back the recordings go; a failure here costs only that figure.
+                DateTime? oldest = null;
+                try
+                {
+                    var first = source.GetBegin() as JPEGData;
+                    if (first != null && first.DateTime > DateTime.MinValue) oldest = AsUtc(first.DateTime);
+                }
+                catch (Exception ex) when (!IsNotAuthorized(ex)) { }
                 var age = now - ts;
                 bool fresh = age <= TimeSpan.FromMinutes(_options.StalenessMinutes);
                 return new SnapshotResult
@@ -154,6 +159,7 @@ namespace XProtectCameraAudit.Snapshot
                     Status = fresh ? SnapshotStatus.Fresh : SnapshotStatus.Stale,
                     ThumbnailBase64 = thumb,
                     FrameTimestampUtc = ts,
+                    OldestFrameUtc = oldest,
                     FrameResolution = resolution,
                     FailureReason = fresh ? null : string.Format("last frame {0:F0} min old", age.TotalMinutes)
                 };
@@ -167,6 +173,15 @@ namespace XProtectCameraAudit.Snapshot
                 try { if (source != null) source.Close(); }
                 catch { /* teardown only */ }
             }
+        }
+
+        /// <summary>
+        /// MIP timestamps are UTC but may arrive with Kind=Unspecified; a blind
+        /// ToUniversalTime() would shift them by the local offset.
+        /// </summary>
+        static DateTime AsUtc(DateTime t)
+        {
+            return t.Kind == DateTimeKind.Local ? t.ToUniversalTime() : DateTime.SpecifyKind(t, DateTimeKind.Utc);
         }
 
         static bool IsNotAuthorized(Exception ex)

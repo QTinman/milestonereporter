@@ -33,7 +33,7 @@ namespace XProtectCameraAudit.Enumeration
             }
             catch (Exception ex)
             {
-                Console.WriteLine("  device groups could not be read: " + ex.Message);
+                Console.WriteLine("  device groups could not be read: {0}: {1}", ex.GetType().Name, ex.Message);
             }
             groups.NameLocations();
             return groups;
@@ -60,7 +60,7 @@ namespace XProtectCameraAudit.Enumeration
                 }
                 catch (Exception ex)
                 {
-                    Console.WriteLine("  device group '{0}' could not be read: {1}", path, ex.Message);
+                    Console.WriteLine("  device group '{0}' could not be read: {1}: {2}", path, ex.GetType().Name, ex.Message);
                 }
             }
         }

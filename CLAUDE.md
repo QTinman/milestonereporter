@@ -46,6 +46,8 @@ dotnet build XProtectCameraAudit.sln -c Release          # úttak: src\XProtectC
 .\XProtectCameraAudit.exe --server http://localhost --auth windows-current --customer "Nafn" --pdf --output reports
 ```
 
+`scripts\Build-Dist.cmd [-Zip]` byggir og safnar því sem þjónn þarf í `dist\XProtectCameraAudit\` (utan git); sú mappa er afrituð á þjóninn.
+
 Engin sjálfvirk próf eru til. Staðfestu breytingar með því að keyra á raunverulegu kerfi og lesa skýrsluna.
 
 ## Reglur og atriði sem þarf að muna
@@ -68,6 +70,7 @@ Engin sjálfvirk próf eru til. Staðfestu breytingar með því að keyra á ra
   Forritið er áfram console-forrit (`OutputType=Exe`) svo úttak og exit-kóðar CLI haldist; CLI og `scripts/` mega ekki brotna.
   Smart Map (`--map-file`) er ekki með eigin reiti í glugganum, aðeins í gegnum "Aukavalkostir".
 - Ástand þjónsins er komið (v1). Réttindi: XProtect-hlutinn notar innskráninguna; Windows og SQL eru lesin sem notandinn sem keyrir
-  forritið (aðrar vélar: Windows-stjórnandi þar og WMI í gegnum eldvegg, óprófað). Vantar enn: raunverulegur varðveislutími (elsta upptaka
-  á myndavél), og að breyta þessu í "findings" með alvarleika (liður 3).
+  forritið (aðrar vélar: Windows-stjórnandi þar og WMI í gegnum eldvegg, óprófað). Upptökulengd (elsta upptaka hverrar myndavélar, `JPEGVideoSource.GetBegin()`,
+  lesin með myndunum, svo ekki með `--skip-snapshots`) er borin saman við varðveislutíma geymslu myndavélarinnar (`Camera.RecordingStorage`).
+  Vantar enn: að breyta þessu í "findings" með alvarleika (liður 3).
 - Á skýrslan á íslensku, og á samantekt fyrir viðskiptavin að vera sérstök skýrsla eins og í Dahua-verkefninu?

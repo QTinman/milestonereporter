@@ -29,6 +29,12 @@ namespace XProtectCameraAudit.Model
         /// <summary>Actual decoded frame size, e.g. "1920x1080". Authoritative, unlike driver config.</summary>
         public string FrameResolution;
         public string FailureReason;
+        /// <summary>
+        /// The oldest recorded frame the recording server still has for the camera (UTC),
+        /// archives included: how far back its video really goes, whatever the retention
+        /// configured. Null when there is no recording or it was not asked.
+        /// </summary>
+        public DateTime? OldestFrameUtc;
 
         /// <summary>
         /// The camera's last good thumbnail from an earlier run (SnapshotArchive), set when
@@ -82,6 +88,8 @@ namespace XProtectCameraAudit.Model
         public string ConfiguredResolution;
         /// <summary>The locations (device groups) the camera is in; see DeviceGroups.</summary>
         public List<string> Locations = new List<string>();
+        /// <summary>Id of the storage the camera records to, for its configured retention; "" when unknown.</summary>
+        public string StorageId = "";
 
         public SnapshotResult Snapshot = SnapshotResult.Skipped();
     }

@@ -18,7 +18,7 @@ namespace XProtectCameraAudit.Report
                 "Brand","IP","MAC","MacSource","Switch","SwitchPort","Vlan","UserName"
             };
             if (options.IncludePasswords) header.Add("Password");
-            header.AddRange(new[] { "SnapshotStatus", "FrameTimestampUtc", "LastSeenUtc" });
+            header.AddRange(new[] { "SnapshotStatus", "FrameTimestampUtc", "LastSeenUtc", "RecordedSinceUtc" });
             sb.AppendLine(string.Join(",", header));
 
             foreach (var recorder in site.Recorders)
@@ -42,6 +42,8 @@ namespace XProtectCameraAudit.Report
                 row.Add(Time(cam.Snapshot.FrameTimestampUtc));
                 // When the camera last gave a picture: this run's frame, else the archived one.
                 row.Add(Time(cam.Snapshot.FrameTimestampUtc ?? cam.Snapshot.ArchivedFrameUtc));
+                // The oldest recording still kept; last, so the columns before it stay where they were.
+                row.Add(Time(cam.Snapshot.OldestFrameUtc));
                 sb.AppendLine(string.Join(",", row));
             }
 

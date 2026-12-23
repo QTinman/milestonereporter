@@ -181,6 +181,7 @@ namespace XProtectCameraAudit.Health
                         recorder.Storages.Add(new StorageInfo
                         {
                             Name = Safe(() => storage.Name, ""),
+                            StorageId = Safe(() => storage.Id, ""),
                             Path = Safe(() => storage.DiskPath, ""),
                             IsDefault = Safe(() => storage.IsDefault, false),
                             RetainMinutes = Safe(() => storage.RetainMinutes, 0),
@@ -195,6 +196,7 @@ namespace XProtectCameraAudit.Health
                             recorder.Storages.Add(new StorageInfo
                             {
                                 Name = Safe(() => archive.Name, ""),
+                                StorageId = Safe(() => storage.Id, ""),
                                 Path = Safe(() => archive.DiskPath, ""),
                                 IsArchive = true,
                                 RetainMinutes = Safe(() => archive.RetainMinutes, 0),

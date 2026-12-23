@@ -77,6 +77,8 @@ namespace XProtectCameraAudit.Model
     {
         public string Name = "";
         public string Path = "";
+        /// <summary>The storage's id; an archive carries the id of the storage it belongs to.</summary>
+        public string StorageId = "";
         public bool IsArchive;
         public bool IsDefault;
         public int RetainMinutes;

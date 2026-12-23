@@ -24,7 +24,7 @@ namespace XProtectCameraAudit.Report
 
             AppendHeader(sb, site, options);
             AppendNeedsAttention(sb, site, options, null);
-            HealthSection.Append(sb, site.Health, options);
+            HealthSection.Append(sb, site, options);
             foreach (var recorder in site.Recorders)
                 AppendRecorderSection(sb, recorder, options);
 
@@ -43,7 +43,7 @@ namespace XProtectCameraAudit.Report
             // Map each recorder to its page so attention rows can deep-link.
             var links = pages.ToDictionary(p => p.Key, p => p.Value);
             AppendNeedsAttention(sb, site, options, links);
-            HealthSection.Append(sb, site.Health, options);
+            HealthSection.Append(sb, site, options);
             sb.AppendLine("<section class=\"recorder\"><h1>Recording servers</h1><ul class=\"index\">");
             foreach (var page in pages)
             {
@@ -64,7 +64,7 @@ namespace XProtectCameraAudit.Report
             sb.AppendLine("<style>" + GetReportCss() + "</style></head><body>");
             AppendHeader(sb, site, options);
             AppendNeedsAttention(sb, site, options, null);
-            HealthSection.Append(sb, site.Health, options);
+            HealthSection.Append(sb, site, options);
             sb.AppendLine("<section class=\"recorder\"><h1>Locations</h1><ul class=\"index\">");
             foreach (var report in reports)
             {
@@ -244,6 +244,8 @@ namespace XProtectCameraAudit.Report
                 Row(sb, "Frame", Utc(snap.FrameTimestampUtc.Value) + " (" + Age(snap.FrameTimestampUtc.Value) + " old)");
             else if (snap.Status != SnapshotStatus.Skipped && snap.Status != SnapshotStatus.Disabled)
                 Row(sb, "Problem", snap.FailureReason ?? "no snapshot");
+            if (snap.OldestFrameUtc.HasValue)
+                Row(sb, "Recorded since", Utc(snap.OldestFrameUtc.Value) + " (" + Age(snap.OldestFrameUtc.Value) + ")");
             sb.AppendLine("</table></div></div>");
         }
 

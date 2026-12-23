@@ -73,6 +73,17 @@ namespace XProtectCameraAudit.Report
                 return false;
             }
 
+            // The process started can hand the printing to another of the browser's and end
+            // before the file is there, so it is given a while to appear and to stop growing.
+            long size = -1;
+            for (int i = 0; i < 120; i++)
+            {
+                long now = File.Exists(pdfPath) ? new FileInfo(pdfPath).Length : 0;
+                if (now > 0 && now == size) break;
+                size = now;
+                System.Threading.Thread.Sleep(500);
+            }
+
             if (!File.Exists(pdfPath) || new FileInfo(pdfPath).Length == 0)
             {
                 Console.WriteLine("PDF not written: the browser produced no file.");

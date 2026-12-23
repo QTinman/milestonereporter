@@ -77,6 +77,10 @@ port **7563** (ImageServer), and the management server on 443/80.
 
 ## Deployment
 
+The short way: `scripts\Build-Dist.cmd` builds the tool and gathers what a server needs
+into `dist\XProtectCameraAudit\` (add `-Zip` for one file to move). Copy that whole folder
+to the server and run from inside it. The rest of this section is what it does and why.
+
 **Deploy the whole build-output folder — the `.exe` will not run on its own.**
 The MIP SDK loads ~60 dependencies from beside the executable (`Autofac.dll`,
 `VideoOS.*.dll`, media toolkits, VC++ natives) and resolves most of them

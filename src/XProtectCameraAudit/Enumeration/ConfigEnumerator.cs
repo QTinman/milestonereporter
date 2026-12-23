@@ -65,7 +65,16 @@ namespace XProtectCameraAudit.Enumeration
 
                 foreach (Hardware hw in hardwares)
                 {
-                    var cameras = Safe(() => hw.CameraFolder.Cameras.ToList(), new List<Camera>());
+                    List<Camera> cameras;
+                    try { cameras = hw.CameraFolder.Cameras.ToList(); }
+                    catch (Exception ex)
+                    {
+                        // Said out loud: a device whose cameras cannot be read would otherwise
+                        // just be missing from a report that looks complete.
+                        cameras = new List<Camera>();
+                        Console.WriteLine("  hardware '{0}': cameras could not be read: {1}: {2}",
+                            Safe(() => hw.Name, "(unnamed hardware)"), ex.GetType().Name, ex.Message);
+                    }
                     if (options.Locations.Count > 0)
                     {
                         // Not in scope: skip it here, before its password and MAC are asked for.
@@ -102,6 +111,7 @@ namespace XProtectCameraAudit.Enumeration
                             // Hint only — Corporate/Expert drive recording via rules,
                             // so this flag may be absent or non-authoritative (§3).
                             RecordingEnabledHint = ProbeRecordingEnabled(cam),
+                            StorageId = IdInPath(Safe(() => cam.RecordingStorage, "")),
                             ConfiguredCodec = ProbeStreamProperty(cam, "Codec"),
                             ConfiguredResolution = ProbeStreamProperty(cam, "Resolution")
                         };
@@ -179,6 +189,13 @@ namespace XProtectCameraAudit.Enumeration
         {
             if (string.IsNullOrWhiteSpace(wkt)) return "";
             return wkt.Trim().Equals("POINT EMPTY", StringComparison.OrdinalIgnoreCase) ? "" : wkt.Trim();
+        }
+
+        /// <summary>"Storage[0f1e...]" gives the id between the brackets.</summary>
+        static string IdInPath(string path)
+        {
+            int open = (path ?? "").LastIndexOf('['), close = (path ?? "").LastIndexOf(']');
+            return open >= 0 && close > open ? path.Substring(open + 1, close - open - 1) : "";
         }
 
         static Guid ParseGuid(string id)

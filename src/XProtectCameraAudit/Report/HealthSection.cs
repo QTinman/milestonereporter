@@ -15,14 +15,17 @@ namespace XProtectCameraAudit.Report
     static class HealthSection
     {
         const int MaxEventRows = 12;
+        const int MaxShortCameras = 20;
 
-        public static void Append(StringBuilder sb, ServerHealth health, AuditOptions options)
+        public static void Append(StringBuilder sb, SiteAudit site, AuditOptions options)
         {
+            var health = site.Health;
             if (health == null) return;
             sb.AppendLine("<section class=\"recorder health\"><h1>Server health</h1>");
             Management(sb, health.Management, options);
             License(sb, health.License, options);
             Storage(sb, health);
+            RecordingLength(sb, site, options);
             foreach (var host in health.Hosts) Host(sb, host, options);
             Sql(sb, health.Sql);
             sb.AppendLine("</section>");
@@ -122,6 +125,72 @@ namespace XProtectCameraAudit.Report
                 }
             }
             sb.AppendLine("</tbody></table>");
+        }
+
+        /// <summary>
+        /// How far back each recording server's video really goes, from the oldest frame of
+        /// every camera, beside the retention configured: the two differ when a storage
+        /// fills before its time, and that shows nowhere in the configuration.
+        /// </summary>
+        static void RecordingLength(StringBuilder sb, SiteAudit site, AuditOptions options)
+        {
+            sb.AppendLine("<h2>Recording length</h2>");
+            if (options.SkipSnapshots)
+            {
+                sb.AppendLine("<p class=\"muted\">Not measured: the run skipped the snapshots, and the oldest recording is read with them.</p>");
+                return;
+            }
+
+            sb.AppendLine("<table class=\"worklist\"><thead><tr><th>Recording server</th><th>Cameras recording</th><th>Shortest</th>" +
+                          "<th>Median</th><th>Longest</th><th>Configured for them</th></tr></thead><tbody>");
+            var behind = new System.Collections.Generic.List<string>();
+            foreach (var recorder in site.Recorders)
+            {
+                var enabled = recorder.Hardwares.SelectMany(h => h.Cameras).Where(c => c.Enabled).ToList();
+                // What a camera's video is kept for: the longest step of its own storage and
+                // that storage's archives. Other storages on the server (metadata, say) do not count.
+                var storages = site.Health.Recorders.Where(r => r.Name == recorder.Name).SelectMany(r => r.Storages).ToList();
+                Func<CameraAudit, int> configuredFor = c => storages
+                    .Where(s => s.StorageId.Length > 0 && s.StorageId.Equals(c.StorageId, StringComparison.OrdinalIgnoreCase))
+                    .Select(s => s.RetainMinutes).DefaultIfEmpty(0).Max();
+
+                var measured = enabled.Where(c => c.Snapshot.OldestFrameUtc.HasValue)
+                    .Select(c => new { c.Name, Days = (site.GeneratedAtUtc - c.Snapshot.OldestFrameUtc.Value).TotalDays, Configured = configuredFor(c) })
+                    .OrderBy(c => c.Days).ToList();
+
+                var retentions = enabled.Select(configuredFor).Where(m => m > 0).Distinct().OrderBy(m => m).ToList();
+                string configuredText = retentions.Count == 0 ? "—"
+                    : retentions.Count == 1 ? Retention(retentions[0])
+                    : Retention(retentions[0]) + " to " + Retention(retentions[retentions.Count - 1]);
+
+                if (measured.Count == 0)
+                {
+                    sb.AppendFormat("<tr><td>{0}</td><td>0 of {1}</td><td colspan=\"3\"><span class=\"muted\">no recordings found</span></td><td>{2}</td></tr>\n",
+                        H(recorder.Name), enabled.Count, H(configuredText));
+                    continue;
+                }
+                sb.AppendFormat("<tr><td>{0}</td><td>{1} of {2}</td><td>{3}</td><td>{4}</td><td>{5}</td><td>{6}</td></tr>\n",
+                    H(recorder.Name), measured.Count, enabled.Count, Days(measured[0].Days), Days(measured[measured.Count / 2].Days),
+                    Days(measured[measured.Count - 1].Days), H(configuredText));
+
+                behind.AddRange(measured.Where(c => c.Configured > 0 && c.Days < 0.8 * c.Configured / 1440.0)
+                    .Select(c => H(c.Name) + " <span class=\"muted\">" + Days(c.Days) + " of " + Retention(c.Configured) + "</span>"));
+            }
+            sb.AppendLine("</tbody></table>");
+
+            if (behind.Count > 0)
+            {
+                sb.AppendFormat("<p class=\"muted\">{0} cameras have less video than 80% of the retention configured for them " +
+                    "(a camera added lately, one that records on motion only, or video deleted early at a full storage):</p>\n", behind.Count);
+                sb.AppendLine("<p>" + string.Join(", ", behind.Take(MaxShortCameras)) +
+                    (behind.Count > MaxShortCameras ? " <span class=\"muted\">and " + (behind.Count - MaxShortCameras) + " more; each camera's card and the CSV have its date.</span>" : "") + "</p>");
+            }
+        }
+
+        static string Days(double days)
+        {
+            if (days < 1) return (days * 24).ToString("0", CultureInfo.InvariantCulture) + " h";
+            return days.ToString(days < 10 ? "0.#" : "0", CultureInfo.InvariantCulture) + " days";
         }
 
         static void Host(StringBuilder sb, HostHealth host, AuditOptions options)

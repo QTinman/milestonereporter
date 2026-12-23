@@ -61,6 +61,8 @@ namespace XProtectCameraAudit.Gui
             ClientSize = new Size(780, 740);
             MinimumSize = new Size(640, 600);
             StartPosition = FormStartPosition.CenterScreen;
+            // The exe's own icon (app.ico), for the title bar and the taskbar.
+            try { Icon = Icon.ExtractAssociatedIcon(Application.ExecutablePath); } catch { }
 
             var grid = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 3, Padding = new Padding(10) };
             grid.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));

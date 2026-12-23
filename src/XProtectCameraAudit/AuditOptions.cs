@@ -68,6 +68,9 @@ namespace XProtectCameraAudit
         /// <summary>Include device passwords — the technician's copy, not the customer's.</summary>
         public bool IncludePasswords;
 
+        /// <summary>Leave the "Server health" part (services, disks, storage, SQL, licences) out.</summary>
+        public bool NoHealth;
+
         /// <summary>Also print the HTML report to PDF (Edge/Chrome headless).</summary>
         public bool Pdf;
 
@@ -126,6 +129,7 @@ namespace XProtectCameraAudit
                         case "--redact": o.Redact = true; break;
                         case "--passwords": o.IncludePasswords = true; break;
                         case "--pdf": o.Pdf = true; break;
+                        case "--no-health": o.NoHealth = true; break;
                         case "--archive": o.ArchiveDirectory = Next(); break;
                         case "--no-archive": o._noArchive = true; break;
                         case "--map-file": o.MapFile = Next(); break;
@@ -236,6 +240,9 @@ namespace XProtectCameraAudit
                 "                                         cameras, named after that group, + index",
                 "  --redact                               omit hardware addresses/usernames from output",
                 "  --pdf                                  also write the report as PDF (uses Edge or Chrome)",
+                "  --no-health                            leave out \"Server health\": Milestone services, disks, recording",
+                "                                         storage and retention, licences, SQL Server, event log errors.",
+                "                                         Windows and SQL are read as the account running the tool",
                 "  --passwords                            include device passwords (technician copy; needs the",
                 "                                         View Hardware Password permission)",
                 "",

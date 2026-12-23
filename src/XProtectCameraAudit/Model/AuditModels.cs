@@ -148,6 +148,8 @@ namespace XProtectCameraAudit.Model
         public string Location = "";
         /// <summary>The device groups read from the site, kept for --per-location.</summary>
         public XProtectCameraAudit.Enumeration.DeviceGroups Groups;
+        /// <summary>The state of the servers; null when not read (--no-health) or not this report's to show.</summary>
+        public ServerHealth Health;
 
         public SiteAudit WithRecorders(List<RecorderAudit> recorders)
         {

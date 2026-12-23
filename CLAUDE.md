@@ -16,7 +16,7 @@ Forgangur: 1 (viðmót) fyrst, því það sést strax og truflar ekkert sem vir
 
 ## Hvað er til í dag
 
-- C#, **.NET Framework 4.8**, x64, MIP SDK (`MilestoneSystems.VideoOS.Platform.SDK` 23.2.1). Lausn: `XProtectCameraAudit.sln`.
+- C#, **.NET Framework 4.7.2** (`net472`, keyrir líka á 4.8), x64, MIP SDK (`MilestoneSystems.VideoOS.Platform.SDK` 23.2.1). Lausn: `XProtectCameraAudit.sln`.
 - Aðeins lestur. Eina undantekningin er `--map-file ... --apply` (skrifar staðsetningar á Smart Map).
 - Notandaleiðbeiningar: `README.md` (valkostir, útkoma, dreifing) og `scripts/TECHNICIAN-GUIDE.md` (skipanir eftir aðstæðum,
   nýjasta útgáfan; til er eldri afrit utan repo sem vantar Scenario 11, ekki nota það). Hönnun: `docs/BUILD-SPEC.md`.
@@ -34,6 +34,7 @@ Forgangur: 1 (viðmót) fyrst, því það sést strax og truflar ekkert sem vir
 | `Enumeration/DeviceGroups.cs`, `SwitchPortMap.cs`, `MacAddressResolver.cs`, `MapPlacer.cs` | staðsetningar (device groups), rofi og port, MAC, Smart Map |
 | `Snapshot/SnapshotFetcher.cs`, `SnapshotArchive.cs` | mynd úr upptökuþjóni (`JPEGVideoSource`), geymsla síðustu góðu myndar |
 | `Report/AuditReportGenerator.cs`, `CsvReportWriter.cs`, `PdfWriter.cs` | HTML, CSV, PDF (Edge/Chrome headless) |
+| `Health/HealthCollector.cs`, `WindowsHealth.cs`, `SqlHealthReader.cs`, `Report/HealthSection.cs`, `Model/HealthModels.cs` | "Server health" í skýrslunni (sjálfgefið á, `--no-health` sleppir): Configuration API (stjórnþjónn, leyfi, upptökugeymslur og notað pláss), WMI og atburðaskrár (stýrikerfi, diskar, Milestone- og SQL-þjónustur, villur síðustu 7 daga), SQL (útgáfa, stærð gagnagrunna, síðasta afrit; tengistrengir úr registry, aðeins á stjórnþjóninum sjálfum). Hver hluti er best-effort og sýnir "not read" með ástæðu. Leyfismöppur eru lesnar eftir slóð (`info.Path + "/LicenseDetailFolder"`), þær eru `null` á hlutnum sjálfum |
 | `Model/AuditModels.cs`, `Imaging/ImageHelper.cs` | gagnalíkan, myndvinnsla |
 
 Skýrsla er búin til beint úr líkaninu í `AuditReportGenerator.cs` (engin stilling á borð við `reports.json` í Dahua-verkefninu enn).
@@ -41,7 +42,7 @@ Skýrsla er búin til beint úr líkaninu í `AuditReportGenerator.cs` (engin st
 ## Skipanir
 
 ```
-dotnet build XProtectCameraAudit.sln -c Release          # úttak: src\XProtectCameraAudit\bin\x64\Release\net48\
+dotnet build XProtectCameraAudit.sln -c Release          # úttak: src\XProtectCameraAudit\bin\x64\Release\net472\
 .\XProtectCameraAudit.exe --server http://localhost --auth windows-current --customer "Nafn" --pdf --output reports
 ```
 
@@ -56,8 +57,9 @@ Engin sjálfvirk próf eru til. Staðfestu breytingar með því að keyra á ra
 - **Viðkvæmt:** lykilorð tækja (`--passwords`) fara í skýrslu og CSV sem skal meðhöndla sem leyndarmál. Engin lykilorð, skýrslur
   eða gögn viðskiptavina mega fara í git (`reports/`, `snapshots/` og úttak eru utan repo).
 - Ekki setja lykilorð á skipanalínu (notaðu `--password-env` eða spurningu).
-- **Milestone-þjónn með .NET 4.7.2:** þar sem forritið miðar á net48 kemur villa þegar vélin hefur bara 4.7.2. Ekki er mælt með að setja
-  upp annað .NET á Milestone-þjóna. Kanna hvort `TargetFramework` megi vera `net472` með MIP SDK 23.2.1 (óprófað) í stað þess að breyta `.exe.config`.
+- **.NET á Milestone-þjónum:** aldrei setja upp eða uppfæra .NET á Milestone-þjóni (getur brotið uppsetninguna). .NET Framework 4.x er
+  ein uppsetning á vél (in-place), svo forritið getur ekki "prófað aðra útgáfu"; þess vegna miðar það á `net472` (MIP SDK 23.2.1 er `net47`),
+  sem keyrir bæði á 4.7.2 og 4.8. Ekki hækka `TargetFramework`. Óprófað á vél sem hefur aðeins 4.7.2.
 - Notendatexti á að vera á íslensku nema annað sé sagt (eigandi verkefnisins skrifar íslensku); núverandi skýrsla og leiðbeiningar eru á ensku.
 
 ## Opið (ákveða áður en byrjað er)
@@ -65,5 +67,7 @@ Engin sjálfvirk próf eru til. Staðfestu breytingar með því að keyra á ra
 - (Ákveðið 2026-12-23) GUI er WinForms í sama verkefni og sama `.exe`: engin rök = gluggi, einhver rök = CLI eins og áður.
   Forritið er áfram console-forrit (`OutputType=Exe`) svo úttak og exit-kóðar CLI haldist; CLI og `scripts/` mega ekki brotna.
   Smart Map (`--map-file`) er ekki með eigin reiti í glugganum, aðeins í gegnum "Aukavalkostir".
-- Gagnaöflun fyrir ástand þjónsins: Configuration API, WMI/Windows og SQL (aðeins lestur). Hvaða réttindi þarf notandinn?
+- Ástand þjónsins er komið (v1). Réttindi: XProtect-hlutinn notar innskráninguna; Windows og SQL eru lesin sem notandinn sem keyrir
+  forritið (aðrar vélar: Windows-stjórnandi þar og WMI í gegnum eldvegg, óprófað). Vantar enn: raunverulegur varðveislutími (elsta upptaka
+  á myndavél), og að breyta þessu í "findings" með alvarleika (liður 3).
 - Á skýrslan á íslensku, og á samantekt fyrir viðskiptavin að vera sérstök skýrsla eins og í Dahua-verkefninu?

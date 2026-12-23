@@ -33,6 +33,7 @@ namespace XProtectCameraAudit.Gui
         readonly CheckBox _perLocation = new CheckBox();
         readonly CheckBox _pagePerRecorder = new CheckBox();
         readonly CheckBox _skipSnapshots = new CheckBox();
+        readonly CheckBox _health = new CheckBox();
         readonly TextBox _extra = new TextBox();
         readonly Button _run = new Button();
         readonly Button _openFolder = new Button();
@@ -109,6 +110,9 @@ namespace XProtectCameraAudit.Gui
             AddCheck(checks, _perLocation, "Sér skýrsla á hverja staðsetningu", null);
             AddCheck(checks, _pagePerRecorder, "Síða á hvern upptökuþjón", "Fyrir stór kerfi (500+ myndavélar).");
             AddCheck(checks, _skipSnapshots, "Sleppa myndum", "Aðeins tækjalisti, engar myndir sóttar.");
+            AddCheck(checks, _health, "Ástand þjónsins",
+                "Þjónustur, diskar, upptökugeymslur, leyfi, SQL og villur í atburðaskrám. Windows og SQL eru lesin sem notandinn sem keyrir forritið.");
+            _health.Checked = true;
             _pdf.Checked = true;
             foreach (var box in new[] { _passwords, _redact, _perLocation, _pagePerRecorder })
                 box.CheckedChanged += (s, e) => UpdateEnabled();
@@ -259,6 +263,7 @@ namespace XProtectCameraAudit.Gui
             if (_perLocation.Checked && _perLocation.Enabled) args.Add("--per-location");
             if (_pagePerRecorder.Checked && _pagePerRecorder.Enabled) args.Add("--page-per-recorder");
             if (_skipSnapshots.Checked) args.Add("--skip-snapshots");
+            if (!_health.Checked) args.Add("--no-health");
             args.AddRange(SplitCommandLine(_extra.Text));
             return args;
         }
@@ -389,6 +394,7 @@ namespace XProtectCameraAudit.Gui
             yield return new KeyValuePair<string, Control>("perLocation", _perLocation);
             yield return new KeyValuePair<string, Control>("pagePerRecorder", _pagePerRecorder);
             yield return new KeyValuePair<string, Control>("skipSnapshots", _skipSnapshots);
+            yield return new KeyValuePair<string, Control>("health", _health);
             yield return new KeyValuePair<string, Control>("extra", _extra);
         }
 

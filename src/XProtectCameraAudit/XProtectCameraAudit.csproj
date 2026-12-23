@@ -2,10 +2,13 @@
 
   <PropertyGroup>
     <OutputType>Exe</OutputType>
-    <!-- Repo parity with ANPRMib (§7.3). To move to .NET 8, change to
+    <!-- net472, not net48: .NET Framework 4.x is one in-place install per machine, so a
+         server with 4.7.2 has no other 4.x to fall back to, and nothing may be installed
+         on a Milestone server. Built for 4.7.2 the tool runs there and on 4.8 alike; the
+         MIP SDK 23.2.1 package itself is net47. To move to .NET 8, change to
          net8.0-windows and bump the MIP SDK package to a version that ships
          net8 assets (2024 R1 / 24.1 or later). -->
-    <TargetFramework>net48</TargetFramework>
+    <TargetFramework>net472</TargetFramework>
     <!-- MIP SDK native components are 64-bit only. -->
     <PlatformTarget>x64</PlatformTarget>
     <RootNamespace>XProtectCameraAudit</RootNamespace>
@@ -20,6 +23,7 @@
 
   <ItemGroup>
     <Reference Include="System.Drawing" />
+    <Reference Include="System.Management" />
     <Reference Include="System.Net.Http" />
     <Reference Include="System.Windows.Forms" />
   </ItemGroup>

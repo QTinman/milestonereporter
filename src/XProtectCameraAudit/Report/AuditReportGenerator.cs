@@ -24,6 +24,7 @@ namespace XProtectCameraAudit.Report
 
             AppendHeader(sb, site, options);
             AppendNeedsAttention(sb, site, options, null);
+            HealthSection.Append(sb, site.Health, options);
             foreach (var recorder in site.Recorders)
                 AppendRecorderSection(sb, recorder, options);
 
@@ -42,6 +43,7 @@ namespace XProtectCameraAudit.Report
             // Map each recorder to its page so attention rows can deep-link.
             var links = pages.ToDictionary(p => p.Key, p => p.Value);
             AppendNeedsAttention(sb, site, options, links);
+            HealthSection.Append(sb, site.Health, options);
             sb.AppendLine("<section class=\"recorder\"><h1>Recording servers</h1><ul class=\"index\">");
             foreach (var page in pages)
             {
@@ -62,6 +64,7 @@ namespace XProtectCameraAudit.Report
             sb.AppendLine("<style>" + GetReportCss() + "</style></head><body>");
             AppendHeader(sb, site, options);
             AppendNeedsAttention(sb, site, options, null);
+            HealthSection.Append(sb, site.Health, options);
             sb.AppendLine("<section class=\"recorder\"><h1>Locations</h1><ul class=\"index\">");
             foreach (var report in reports)
             {
@@ -314,6 +317,8 @@ table.worklist th { text-align:left; color:var(--muted); border-bottom:1px solid
                     padding:4px 12px 4px 0; font-weight:600; }
 table.worklist td { padding:4px 12px 4px 0; border-bottom:1px solid var(--line); vertical-align:top; }
 table.worklist tr:last-child td { border-bottom:none; }
+section.health table.worklist { margin-bottom:14px; }
+section.health td { word-break:break-word; }
 @page { size:A4; margin:12mm; }
 @media print {
   body { padding:0; background:#fff; font-size:12px; }

@@ -64,6 +64,9 @@ namespace XProtectCameraAudit
                 Console.WriteLine("Locations (device groups with cameras): {0}; {1} cameras in none.",
                     inGroups.SelectMany(c => c.Locations).Distinct().Count(), cameraCount - inGroups.Count);
 
+                if (!options.NoHealth)
+                    site.Health = Health.HealthCollector.Collect(options);
+
                 if (options.SwitchPortFiles.Count > 0)
                 {
                     var switchPorts = SwitchPortMap.Load(options.SwitchPortFiles);
@@ -96,6 +99,7 @@ namespace XProtectCameraAudit
                     foreach (var view in site.Groups.SplitByLocation(site, options.Locations))
                     {
                         // Two group names can make the same file name ("A/B" and "A B").
+                        view.Health = null; // the site's, shown on the index; not each location's
                         string stem = BuildBaseName(options, view), unique = stem;
                         for (int n = 2; !used.Add(unique); n++) unique = stem + "-" + n;
 
